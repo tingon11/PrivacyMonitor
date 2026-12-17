@@ -64,3 +64,11 @@ new page, including in-page navigation on single-page sites (YouTube, Facebook, 
   **Data sent** before drawing conclusions.
 - Third-party cookies may be blocked by Chrome's settings even when a server tries to set them.
 - Data sent through WebSocket messages is not inspected (only the connection is shown).
+
+## Disclaimer
+
+Privacy Monitor is provided free of charge, "as is", without warranty of any kind. It is an
+informational tool: results are based on what the browser can observe and may be incomplete
+or inaccurate, and they do not constitute legal advice or a compliance assessment. Use it only
+on sites and for purposes you are authorised for. The author accepts no liability for any use
+of the tool or its reports.
