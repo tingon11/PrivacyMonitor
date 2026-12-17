@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OSIntInfo Privacy Report</title>
+    <style>
+      :root {
+        --ink: #1a1d23;
+        --text: #23262d;
+        --dim: #5d6574;
+        --faint: #8a92a0;
+        --line: #dde1e8;
+        --soft: #f3f5f8;
+        --accent: #5b7bd5;
+        --accent-soft: #e8eefc;
+        --bad: #c4473d;
+        --bad-soft: #fbe9e7;
+        --warn: #b7791f;
+        --warn-soft: #fdf3e1;
+        --ok: #3f8a5f;
+        --ok-soft: #e6f4ec;
+        --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+        --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-logo: "Panchang", "Space Grotesk", sans-serif;
+        --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      }
+      @page {
+        size: A4;
+        margin: 16mm 14mm 18mm;
+        @bottom-left { content: "OSIntInfo Privacy Monitor · www.osintinfo.net"; font: 8pt system-ui, sans-serif; color: #8a92a0; }
+        @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt system-ui, sans-serif; color: #8a92a0; }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0; background: #e9ecf1; color: var(--text); font: 400 10pt/1.45 var(--font-body); }
+      .sheet { max-width: 210mm; margin: 18px auto 40px; background: #fff; padding: 16mm 14mm; box-shadow: 0 2px 18px rgba(0,0,0,.12); }
+      @media print {
+        body { background: #fff; }
+        .sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; }
+        .toolbar { display: none !important; }
+      }
+
+      .toolbar {
+        position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: center;
+        padding: 10px; background: #131519; color: #e7e9ee; font: 500 12px var(--font-head);
+      }
+      .toolbar button {
+        font: 600 12px/1 var(--font-head); color: #131519; background: #8fb0ff; border: 0; border-radius: 8px;
+        padding: 9px 14px; cursor: pointer;
+      }
+      .toolbar button.ghost { background: #2a2f39; color: #e7e9ee; }
+      .toolbar span { color: #97a0af; }
+
+      /* cover / header */
+      .brand { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+      .brand img { width: 44px; height: 44px; border-radius: 10px; }
+      .brand .logo { font: 600 20px/1 var(--font-logo); letter-spacing: .06em; color: var(--ink); }
+      .brand .logo span { color: #7b95dd; }
+      .brand .sub { font: 500 9pt/1 var(--font-head); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin-top: 6px; }
+      .brand .right { margin-left: auto; text-align: right; font-size: 8.5pt; color: var(--dim); }
+      h1 { font: 700 19pt/1.2 var(--font-head); color: var(--ink); margin: 18px 0 4px; }
+      .target { font: 500 10.5pt var(--font-mono); color: var(--accent); word-break: break-all; }
+
+      .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 14px 0 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .meta div { padding: 7px 10px; border-right: 1px solid var(--line); }
+      .meta div:last-child { border-right: 0; }
+      .meta b { display: block; font: 500 7.5pt var(--font-head); color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+      .meta span { font-size: 9.5pt; }
+
+      .verdict { display: flex; gap: 14px; align-items: center; margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid; }
+      .verdict.low { background: var(--ok-soft); border-color: #b9dcc7; }
+      .verdict.medium { background: var(--warn-soft); border-color: #f0d6a6; }
+      .verdict.high { background: var(--bad-soft); border-color: #efc0ba; }
+      .verdict .lv { font: 700 13pt/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+      .verdict.low .lv { color: var(--ok); } .verdict.medium .lv { color: var(--warn); } .verdict.high .lv { color: var(--bad); }
+      .verdict p { margin: 0; font-size: 9.5pt; color: var(--text); }
+
+      .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0 0; }
+      .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; }
+      .kpi b { display: block; font: 700 16pt/1.1 var(--font-head); color: var(--ink); }
+      .kpi.hot b { color: var(--bad); }
+      .kpi span { font-size: 7.8pt; color: var(--dim); line-height: 1.25; display: block; }
+
+      .warnbox { margin: 12px 0 0; padding: 8px 11px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 9pt; }
+
+      h2 {
+        font: 700 12.5pt/1.2 var(--font-head); color: var(--ink); margin: 22px 0 8px; padding-bottom: 5px;
+        border-bottom: 1px solid var(--line); break-after: avoid; page-break-after: avoid;
+      }
+      h2 .n { color: #7b95dd; margin-right: 6px; }
+      h3 { font: 600 10pt/1.2 var(--font-head); color: var(--dim); margin: 12px 0 5px; break-after: avoid; }
+      p.note { color: var(--dim); font-size: 9pt; margin: 0 0 8px; }
+      .empty { color: var(--faint); font-style: italic; margin: 4px 0; }
+
+      ul.findings { list-style: none; margin: 0; padding: 0; }
+      ul.findings li { display: flex; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--soft); break-inside: avoid; }
+      .sev { flex: none; font: 600 7pt/1 var(--font-head); text-transform: uppercase; letter-spacing: .05em; border-radius: 4px; padding: 4px 0; width: 54px; text-align: center; margin-top: 1px; height: 15px; }
+      .sev.bad { color: var(--bad); background: var(--bad-soft); } .sev.warn { color: var(--warn); background: var(--warn-soft); }
+      .sev.info { color: var(--accent); background: var(--accent-soft); } .sev.ok { color: var(--ok); background: var(--ok-soft); }
+      .findings b { font-weight: 600; }
+      .findings small { display: block; color: var(--dim); font-size: 8.5pt; word-break: break-word; }
+
+      table { width: 100%; border-collapse: collapse; font-size: 8.5pt; table-layout: fixed; margin-bottom: 4px; }
+      thead { display: table-header-group; }
+      th { text-align: left; font: 600 7.5pt/1.2 var(--font-head); color: var(--dim); text-transform: uppercase; letter-spacing: .04em; background: var(--soft); padding: 5px 6px; }
+      td { padding: 4px 6px; border-bottom: 1px solid var(--soft); vertical-align: top; word-break: break-word; }
+      tr { break-inside: avoid; }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .mono { font-family: var(--font-mono); font-size: 8pt; }
+      .muted { color: var(--faint); }
+      .tag { display: inline-block; font: 600 7pt/1 var(--font-head); border-radius: 3px; padding: 2px 5px; margin: 1px 2px 1px 0; white-space: nowrap; background: var(--soft); color: var(--dim); }
+      .tag.bad { background: var(--bad-soft); color: var(--bad); } .tag.warn { background: var(--warn-soft); color: var(--warn); }
+      .tag.ink { background: var(--accent-soft); color: var(--accent); } .tag.ok { background: var(--ok-soft); color: var(--ok); }
+
+      .block { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; break-inside: avoid; }
+      .block .hd { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+      .block .hd b { font: 600 10pt var(--font-head); word-break: break-all; }
+      .block .hd span { color: var(--faint); font-size: 8pt; white-space: nowrap; }
+      .ex { font: 7.5pt/1.35 var(--font-mono); color: var(--dim); word-break: break-all; margin: 3px 0; }
+
+      .method { font-size: 8.5pt; color: var(--dim); }
+      .method li { margin: 2px 0; }
+      .sign { break-before: avoid; page-break-before: avoid; break-inside: avoid; margin-top: 26px; padding-top: 10px; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--dim); }
+      .sign a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <button id="btnPdf">⬇ Download PDF</button>
+      <button id="btnClose" class="ghost">Close</button>
+    </div>
+    <div class="sheet" id="sheet"><p class="empty">Loading report…</p></div>
+    <script src="trackers.js"></script>
+    <script src="common.js"></script>
+    <script src="report.js"></script>
+  </body>
+</html>
