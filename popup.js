@@ -11,6 +11,8 @@ let lastRev = -1;
 let current = "summary";
 let jar = { site: [], third: [] }; // cookies stored in the browser
 const openDetails = new Set();
+let paused = [];
+let pausedSite = false;
 
 const TABS = [
   ["summary", "Summary"],
@@ -23,7 +25,15 @@ const TABS = [
 ];
 
 // ---------- rendering ----------
+function renderHookToggle(r) {
+  const t = document.getElementById("hookToggle");
+  pausedSite = !!r.site && paused.includes(r.site);
+  t.checked = !pausedSite;
+  t.disabled = !r.site;
+}
+
 function renderHeader(r, A) {
+  renderHookToggle(r);
   document.getElementById("siteHost").textContent = r.host || "(no page)";
   const secs = Math.max(0, Math.round((Date.now() - r.started) / 1000));
   document.getElementById("siteSub").textContent =
@@ -69,6 +79,11 @@ const panels = {
   summary(r, A) {
     const items = findings(r, A).map((f) => h("li", null, h("span", { class: "dot " + f.lvl }), h("div", null, f.text, f.small ? h("small", null, f.small) : null)));
     const out = [];
+    if (r.challenge || r.hookSkipped) out.push(h("div", { class: "warnbox" },
+      (r.challenge ? r.challenge + " bot check page" : "Protection or error page (HTTP " + r.hookSkipped + ")") +
+      ": page scripts are not watched here so the check is not disturbed. Network, cookies and data sent are still recorded."));
+    if (pausedSite) out.push(h("div", { class: "warnbox" }, "Page script monitoring is off for " + r.site +
+      ": fingerprinting, storage writers and listeners are not recorded. Network, cookies and data sent are still recorded."));
     if (r.partial) out.push(h("div", { class: "warnbox" }, r.restored
       ? "This page was restored from the browser cache (back/forward), so its first requests were not seen. Press “Reload & rescan” for a full analysis."
       : "This page was already open when monitoring started. Press “Reload & rescan” to see everything from the first request."));
@@ -266,7 +281,18 @@ async function refresh() {
   render(current === "cookies");
 }
 
+document.getElementById("hookToggle").addEventListener("change", async (e) => {
+  if (!report || !report.site) return;
+  const on = e.target.checked;
+  const { paused: list = [] } = await chrome.storage.local.get("paused");
+  paused = on ? list.filter((s) => s !== report.site) : [...new Set([...list, report.site])];
+  await chrome.storage.local.set({ paused });
+  setTimeout(() => chrome.tabs.reload(tabId), 400); // new setting applies from the next page load
+  lastRev = -1;
+});
+
 async function init() {
+  paused = (await chrome.storage.local.get("paused")).paused || [];
   if (tabId == null) {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     tabId = tab ? tab.id : -1;

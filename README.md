@@ -54,6 +54,17 @@ new page, including in-page navigation on single-page sites (YouTube, Facebook, 
   when the tab is closed. The only network request the extension itself makes is the
   OSIntInfo logo font in the popup.
 
+## Sites with bot protection (Cloudflare, captchas)
+
+Bot checks inspect the browser and can refuse a browser whose APIs look modified. So:
+
+- On bot check and error pages (HTTP 403/429/503, Cloudflare "Just a moment…") and inside
+  captcha widgets (Cloudflare Turnstile, hCaptcha, reCAPTCHA, Arkose, DataDome, PerimeterX, GeeTest)
+  the page's scripts are not watched at all. The report says so; network and cookies are still recorded.
+- If a site still refuses to load, turn off **Page scripts** in the popup for that site: the page
+  reloads and only network activity, cookies and data sent are recorded there. Turn it back on
+  the same way.
+
 ## Notes and limits
 
 - Tabs that were open before installing (or updating) the extension: reload them (F5).

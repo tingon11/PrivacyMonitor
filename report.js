@@ -5,6 +5,7 @@
 const q = new URLSearchParams(location.search);
 const tabId = Number(q.get("tab"));
 let report = null; // used by scriptInfo() in common.js
+let pausedSite = false;
 
 const SEV = { bad: "High", warn: "Medium", info: "Info", ok: "OK" };
 const TAGNAME = { personal: "personal data", hashed: "hashed value", identifier: "identifier", location: "location", page: "page / URL", device: "device info", event: "event" };
@@ -94,6 +95,10 @@ function build(r, A, jar, id) {
   if (r.partial) out.push(h("div", { class: "warnbox" }, r.restored
     ? "Note: the page was restored from the back/forward cache, so its first requests were not observed. Results may be incomplete."
     : "Note: monitoring started after the page had loaded. Results may be incomplete; reload the page and generate the report again for a full analysis."));
+  if (r.challenge || r.hookSkipped) out.push(h("div", { class: "warnbox" },
+    "Note: " + (r.challenge ? r.challenge + " bot check page" : "protection or error page (HTTP " + r.hookSkipped + ")") +
+    ". Page scripts were not watched, only network activity and cookies."));
+  if (pausedSite) out.push(h("div", { class: "warnbox" }, "Note: page script monitoring was turned off for this site; fingerprinting, storage writers and listeners were not recorded."));
   if (r.spa) out.push(h("div", { class: "warnbox" }, "Note: in-page navigation (single-page site). Requests made when the site first loaded belong to the previous page."));
 
   // ---- 1. findings ----
@@ -232,6 +237,7 @@ async function init() {
     return;
   }
   const A = analyse(report);
+  pausedSite = ((await chrome.storage.local.get("paused")).paused || []).includes(report.site);
   const [jar, id] = await Promise.all([cookieJar(report), reportId(report), loadLogoFont()]);
   sheet.replaceChildren(...build(report, A, jar, id).flat(Infinity).filter(Boolean));
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");

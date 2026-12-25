@@ -7,6 +7,23 @@
 
 (() => {
   const EVENT_NAME = "osintinfo-pm-events";
+
+  // ---- stay out of bot-protection checks ----
+  // Anti-bot pages (Cloudflare "Just a moment…", Turnstile, captchas) inspect the
+  // browser's APIs and fail when they see them wrapped. On a challenge response
+  // (HTTP 403 / 429 / 503, or Cloudflare's __cf_chl_ markers) nothing is touched;
+  // the service worker is only told that page monitoring was skipped.
+  try {
+    const navEntry = performance.getEntriesByType("navigation")[0];
+    const status = navEntry && navEntry.responseStatus;
+    if (status === 403 || status === 429 || status === 503 || /[?&]__cf_chl_/.test(location.search)) {
+      setTimeout(() => {
+        document.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: JSON.stringify({ skipped: status || "challenge", origin: location.origin }) }));
+      }, 0);
+      return;
+    }
+  } catch (e) {}
+
   const _JSON = JSON.stringify;
   const _CustomEvent = CustomEvent;
   const _dispatch = EventTarget.prototype.dispatchEvent;
@@ -24,7 +41,14 @@
   const nativeToString = Function.prototype.toString;
   const toStringProxy = new Proxy(nativeToString, {
     apply(target, thisArg, args) {
-      return Reflect.apply(target, originals.get(thisArg) || thisArg, args);
+      try {
+        return Reflect.apply(target, originals.get(thisArg) || thisArg, args);
+      } catch (err) {
+        try {
+          if (err && typeof err.stack === "string") err.stack = err.stack.split("\n").filter((l) => !l.includes("chrome-extension://")).join("\n");
+        } catch (e) {}
+        throw err;
+      }
     },
   });
   originals.set(toStringProxy, nativeToString);
@@ -92,15 +116,34 @@
   }
 
   // ---- wrapping helpers ----
+  // Errors thrown by the original API must look as if the wrapper weren't there:
+  // remove this extension's frames from their stack trace before rethrowing.
+  function clean(err) {
+    try {
+      if (err && typeof err.stack === "string" && err.stack.includes("chrome-extension://")) {
+        err.stack = err.stack.split("\n").filter((l) => !l.includes("chrome-extension://")).join("\n");
+      }
+    } catch (e) {}
+    return err;
+  }
+
   function wrapFn(orig, onCall) {
     const p = new Proxy(orig, {
       apply(target, thisArg, args) {
         try { onCall(thisArg, args); } catch (e) {}
-        return Reflect.apply(target, thisArg, args);
+        try {
+          return Reflect.apply(target, thisArg, args);
+        } catch (err) {
+          throw clean(err);
+        }
       },
       construct(target, args, newTarget) {
         try { onCall(null, args); } catch (e) {}
-        return Reflect.construct(target, args, newTarget);
+        try {
+          return Reflect.construct(target, args, newTarget);
+        } catch (err) {
+          throw clean(err);
+        }
       },
     });
     originals.set(p, orig);

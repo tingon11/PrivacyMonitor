@@ -388,6 +388,10 @@ function onHeaders(d) {
   const u = safeURL(d.url);
   if (!u) return;
   let changed = false;
+  if (d.type === "main_frame" && d.responseHeaders.some((h) => h.name.toLowerCase() === "cf-mitigated")) {
+    r.challenge = "Cloudflare";
+    changed = true;
+  }
   for (const h of d.responseHeaders) {
     if (h.name.toLowerCase() !== "set-cookie" || !h.value) continue;
     for (const line of h.value.split("\n")) {
@@ -442,6 +446,9 @@ function onPageEvents(payload, sender) {
     return;
   }
 
+  if (payload.skipped && sender.frameId === 0) {
+    r.hookSkipped = String(payload.skipped).slice(0, 20);
+  }
   if (payload.inventory) {
     const inv = payload.inventory;
     r.inv[origin] = {
@@ -599,7 +606,46 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   prerender.delete(tabId);
 });
 
+// ---------- page hook registration ----------
+// hook.js is registered here (not in the manifest) so that it can skip bot-protection
+// services and the sites where the user turned page monitoring off.
+const HOOK_ID = "pm-hook";
+const PROTECTION_HOSTS = [
+  "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net", "arkoselabs.com", "funcaptcha.com",
+  "captcha-delivery.com", "px-cloud.net", "px-cdn.net", "perimeterx.net", "geetest.com", "datadome.co",
+];
+const hostPatterns = (h) => [`*://${h}/*`, `*://*.${h}/*`];
+
+let registering = Promise.resolve();
+function registerHook() {
+  registering = registering.then(async () => {
+    const { paused = [] } = await chrome.storage.local.get("paused");
+    const excludeMatches = [
+      ...PROTECTION_HOSTS.flatMap(hostPatterns),
+      "*://www.google.com/recaptcha/*", "*://www.gstatic.com/recaptcha/*",
+      ...paused.flatMap(hostPatterns),
+    ];
+    await chrome.scripting.unregisterContentScripts({ ids: [HOOK_ID] }).catch(() => {});
+    await chrome.scripting.registerContentScripts([{
+      id: HOOK_ID,
+      js: ["hook.js"],
+      matches: ["http://*/*", "https://*/*"],
+      excludeMatches,
+      runAt: "document_start",
+      allFrames: true,
+      world: "MAIN",
+      persistAcrossSessions: true,
+    }]);
+  }).catch((e) => console.warn("hook registration failed", e));
+  return registering;
+}
+chrome.runtime.onStartup.addListener(registerHook);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.paused) registerHook();
+});
+
 // storage.session is only for the extension's own pages (default), kept explicit.
 chrome.runtime.onInstalled.addListener(() => {
+  registerHook();
   chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => {});
 });
