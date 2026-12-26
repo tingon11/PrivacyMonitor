@@ -8,11 +8,14 @@ data it sends out.
 
 ## Installation
 
-1. Unzip the archive: you get the `privacy-monitor` folder.
+1. Download `privacy-monitor-<version>.zip` from the latest
+   [Release](https://github.com/tingon11/PrivacyMonitor/releases) and extract it: you get the `privacy-monitor` folder.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** → select the `privacy-monitor` folder.
 4. Pin the OSIntInfo icon to the toolbar (puzzle piece → pin).
 5. Reload the tabs that were already open (F5).
+
+Full instructions, Edge, permissions and updating: see [INSTALL.md](INSTALL.md).
 
 The report always covers the page currently open in the tab: it starts over on every
 new page, including in-page navigation on single-page sites (YouTube, Facebook, X…).
